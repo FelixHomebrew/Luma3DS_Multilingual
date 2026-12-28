@@ -142,6 +142,9 @@ Result GetSystemInfoHook(s64 *out, s32 type, s32 param)
                 case 0x117:
                     *out = cfwInfo.bottomScreenFilter.contrastEnc[1 + param - 0x116];
                     break;
+                case 0x10F:
+                    memcpy(out, cfwInfo.language, sizeof(Iso6391));
+                    break;
                 case 0x180:
                     *out = cfwInfo.pluginLoaderFlags;
                     break;

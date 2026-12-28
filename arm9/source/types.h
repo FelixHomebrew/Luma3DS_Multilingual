@@ -68,6 +68,8 @@ typedef struct ScreenFiltersCfgData {
     s64 contrastEnc[3]; // per-channel (R, G, B)
 } ScreenFiltersCfgData;
 
+typedef char Iso6391[3];
+
 typedef struct CfgData {
     u16 formatVersionMajor, formatVersionMinor;
 
@@ -91,6 +93,8 @@ typedef struct CfgData {
     u64 autobootTwlTitleId;
     u8 autobootCtrAppmemtype;
     bool autobootCtrUseNs;
+
+    Iso6391 language;
 } CfgData;
 
 // Stored at the end of the MCU free register area.

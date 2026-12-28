@@ -40,6 +40,8 @@
 #include "alignedseqmemcpy.h"
 #include "i2c.h"
 
+#include "lang9.h"
+
 static FATFS sdFs,
              nandFs;
 
@@ -55,7 +57,7 @@ static bool switchToMainDir(bool isSd)
         {
             if (f_mkdir(mainDir) != FR_OK)
             {
-                error("Failed to create luma directory.");
+                error(lumaTranslGet(LLID_ERRGEN_MISC_FS_MKDIRLUMA));
                 return false;
             }
             return switchToMainDir(isSd);
@@ -309,8 +311,9 @@ bool payloadMenu(char *path, bool *hasDisplayedMenu)
         initScreens();
         *hasDisplayedMenu = true;
 
-        drawString(true, 10, 10, COLOR_TITLE, "Luma3DS chainloader");
-        drawString(true, 10, 10 + SPACING_Y, COLOR_TITLE, "Press A to select, START to quit");
+        
+        drawString(true, 10, 10, COLOR_TITLE, lumaTranslGet(LLID_CHAINLDR_TITLE));
+        drawString(true, 10, 10 + SPACING_Y, COLOR_TITLE, lumaTranslGet(LLID_CHAINLDR_SUBTITLE));
 
         for(u32 i = 0, posY = 10 + 3 * SPACING_Y, color = COLOR_RED; i < payloadNum; i++, posY += SPACING_Y)
         {

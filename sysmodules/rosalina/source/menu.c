@@ -40,6 +40,14 @@
 #include "menus/screen_filters.h"
 #include "shell.h"
 
+#include "menus/process_list.h"
+#include "menus/n3ds.h"
+#include "menus/debugger.h"
+#include "menus/miscellaneous.h"
+#include "menus/sysconfig.h"
+#include "menus/screen_filters.h"
+#include "lang11.h"
+
 //#define ROSALINA_MENU_SELF_SCREENSHOT 1 // uncomment this to enable the feature
 
 u32 menuCombo = 0;
@@ -367,6 +375,61 @@ void menuThreadMain(void)
     hidInit(); // assume this doesn't fail
     isHidInitialized = true;
 
+    Lang11_Init();
+    Menu rosalinaMenuTmp = {
+        Lang11_Get(SID_MENU_ROOT_TITLE),
+        {
+            { Lang11_Get(SID_MENU_ROOT_ENTRY_SCREENSHOT), METHOD, .method = &RosalinaMenu_TakeScreenshot },
+            { Lang11_Get(SID_MENU_ROOT_ENTRY_SCREENFILTERS), MENU, .menu = &screenFiltersMenu },
+            { Lang11_Get(SID_MENU_ROOT_ENTRY_CHEATS), METHOD, .method = &RosalinaMenu_Cheats },
+            { "", METHOD, .method = PluginLoader__MenuCallback},
+            { Lang11_Get(SID_MENU_ROOT_ENTRY_NEW3DS), MENU, .menu = &N3DSMenu, .visibility = &menuCheckN3ds },
+            { Lang11_Get(SID_MENU_ROOT_ENTRY_PROCLIST), METHOD, .method = &RosalinaMenu_ProcessList },
+            { Lang11_Get(SID_MENU_ROOT_ENTRY_DEBUGOPTS), MENU, .menu = &debuggerMenu },
+            { Lang11_Get(SID_MENU_ROOT_ENTRY_SYSTEMCFG), MENU, .menu = &sysconfigMenu },
+            { Lang11_Get(SID_MENU_ROOT_ENTRY_MISCELLANEOUS), MENU, .menu = &miscellaneousMenu },
+            { Lang11_Get(SID_MENU_ROOT_ENTRY_SAVESETTINGS), METHOD, .method = &RosalinaMenu_SaveSettings },
+            { Lang11_Get(SID_MENU_ROOT_ENTRY_RETURNHOME), METHOD, .method = &RosalinaMenu_ReturnToHomeMenu },
+            { Lang11_Get(SID_MENU_ROOT_ENTRY_POWOFFRESET), METHOD, .method = &RosalinaMenu_PowerOffOrReboot },
+            { Lang11_Get(SID_MENU_ROOT_ENTRY_SYSTEMINFO), METHOD, .method = &RosalinaMenu_ShowSystemInfo },
+            { Lang11_Get(SID_MENU_ROOT_ENTRY_CREDITS), METHOD, .method = &RosalinaMenu_ShowCredits },
+            { Lang11_Get(SID_MENU_ROOT_ENTRY_DEBUGINFO), METHOD, .method = &RosalinaMenu_ShowDebugInfo, .visibility = &rosalinaMenuShouldShowDebugInfo },
+            {},
+        }
+    };
+    memcpy(&rosalinaMenu, &rosalinaMenuTmp, sizeof(rosalinaMenu));
+
+    static const u16 temps[] = { 6500, 10000, 7500, 5500, 4200, 3400, 2700, 2300, 1900, 1200 };
+    #define TEMPS_COUNT (sizeof(temps)/sizeof(temps[0]))
+
+    static char bufs[TEMPS_COUNT][GSP_SCREEN_HEIGHT_BOTTOM/SPACING_X];
+    memset(bufs, 0, sizeof(bufs));
+
+    for (u8 i = 0; i < TEMPS_COUNT; i++)
+        sprintf(bufs[i], Lang11_Get(SID_MENU_SCREENFILTERS_ENTRY_6500K+i), temps[i]);
+    #undef TEMPS_COUNT
+
+    Menu screenFiltersMenuTmp = {
+        Lang11_Get(SID_MENU_SCREENFILTERS_TITLE),
+        {
+            { bufs[0], METHOD, .method = &ScreenFiltersMenu_SetDefault },
+            { bufs[1], METHOD, .method = &ScreenFiltersMenu_SetAquarium },
+            { bufs[2], METHOD, .method = &ScreenFiltersMenu_SetOvercastSky },
+            { bufs[3], METHOD, .method = &ScreenFiltersMenu_SetDaylight },
+            { bufs[4], METHOD, .method = &ScreenFiltersMenu_SetFluorescent },
+            { bufs[5], METHOD, .method = &ScreenFiltersMenu_SetHalogen },
+            { bufs[6], METHOD, .method = &ScreenFiltersMenu_SetIncandescent },
+            { bufs[7], METHOD, .method = &ScreenFiltersMenu_SetWarmIncandescent },
+            { bufs[8], METHOD, .method = &ScreenFiltersMenu_SetCandle },
+            { bufs[9], METHOD, .method = &ScreenFiltersMenu_SetEmber },
+            { Lang11_Get(SID_MENU_SCREENFILTERS_ENTRY_ENHANCETOP), METHOD, .method = &ScreenFiltersMenu_SetTopScreenSrgbColorCurve },
+            { Lang11_Get(SID_MENU_SCREENFILTERS_ENTRY_ENHANCEBOT), METHOD, .method = &ScreenFiltersMenu_SetTopScreenSrgbColorCurve },
+            { Lang11_Get(SID_MENU_SCREENFILTERS_ENTRY_ADVANCED), METHOD, .method = &ScreenFiltersMenu_AdvancedConfiguration },
+            {},
+        }
+    };
+    memcpy(&screenFiltersMenu, &screenFiltersMenuTmp, sizeof(screenFiltersMenu));
+    
     menuReadScreenTypes();
 
     while(!preTerminationRequested)

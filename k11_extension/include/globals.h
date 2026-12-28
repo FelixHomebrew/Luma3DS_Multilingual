@@ -135,6 +135,8 @@ typedef struct ScreenFiltersCfgData {
     s64 contrastEnc[3]; // per-channel (R, G, B)
 } ScreenFiltersCfgData;
 
+typedef char Iso6391[3];
+
 typedef struct CfwInfo
 {
     char magic[4];
@@ -166,6 +168,8 @@ typedef struct CfwInfo
     bool autobootCtrUseNs;
 
     u16 launchedPath[80+1];
+
+    Iso6391 language;
 } CfwInfo;
 
 extern CfwInfo cfwInfo;
