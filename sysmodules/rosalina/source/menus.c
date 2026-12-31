@@ -207,7 +207,7 @@ void RosalinaMenu_ShowCredits(void)
         Draw_Lock();
         Draw_DrawString(10, 10, COLOR_TITLE, "Rosalina -- Luma3DS credits");
 
-        u32 posY = Draw_DrawString(10, 30, COLOR_WHITE, "Luma3DS (c) 2016-2025 AuroraWright, TuxSH") + SPACING_Y;
+        u32 posY = Draw_DrawString(10, 30, COLOR_WHITE, "Luma3DS (c) 2016-2026 LumaTeam") + SPACING_Y;
 
         posY = Draw_DrawString(10, posY + SPACING_Y, COLOR_WHITE, "3DSX loading code by fincs");
         posY = Draw_DrawString(10, posY + SPACING_Y, COLOR_WHITE, "Networking code & basic GDB functionality by Stary");
@@ -291,7 +291,7 @@ void RosalinaMenu_ReturnToHomeMenu(void)
     do
     {
         Draw_Lock();
-        Draw_DrawString(10, 10, COLOR_TITLE, "Return to Home Menu");
+        Draw_DrawString(10, 10, COLOR_TITLE, "Return to HOME Menu");
         Draw_DrawString(10, 30, COLOR_WHITE, "Press A to confirm.\nPress B to go back.");
         Draw_FlushFramebuffer();
         Draw_Unlock();
@@ -300,8 +300,8 @@ void RosalinaMenu_ReturnToHomeMenu(void)
 
         if(pressed & KEY_A)
         {
-            menuLeave();
             srvPublishToSubscriber(0x204, 0);
+            menuRequestClose();
             return;
         }
         else if(pressed & KEY_B)
