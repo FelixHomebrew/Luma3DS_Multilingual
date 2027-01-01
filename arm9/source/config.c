@@ -892,7 +892,7 @@ void configMenu(bool oldPinStatus, u32 oldPinMode)
 
     resetUi:
 
-    const char *multiOptionsText[]  = { lumaTranslGet(LLID_BOOTCFG_OPT_EMUNAUTOBOOT_NAME),
+    const char *multiOptionsText[]  = { lumaTranslGet(LLID_BOOTCFG_OPT_DEFEMUNAND_NAME),
                                         lumaTranslGet(LLID_BOOTCFG_OPT_BRIGHT_NAME),
                                         lumaTranslGet(LLID_BOOTCFG_OPT_SPLASH_NAME),
                                         lumaTranslGet(LLID_BOOTCFG_OPT_PINLOCK_NAME),
@@ -902,7 +902,7 @@ void configMenu(bool oldPinStatus, u32 oldPinMode)
 
     const char *selectOptionsText[] = { lumaTranslGet(LLID_BOOTCFG_OPT_LANGUAGE_NAME) };
 
-    const char *singleOptionsText[] = { lumaTranslGet(LLID_BOOTCFG_OPT_DEFEMUNAND_NAME),
+    const char *singleOptionsText[] = { lumaTranslGet(LLID_BOOTCFG_OPT_EMUNAUTOBOOT_NAME),
                                         lumaTranslGet(LLID_BOOTCFG_OPT_EXTFIRMSMOD_NAME),
                                         lumaTranslGet(LLID_BOOTCFG_OPT_PATCHING_NAME),
                                         lumaTranslGet(LLID_BOOTCFG_OPT_THREADREDIRECT_NAME),
@@ -913,7 +913,7 @@ void configMenu(bool oldPinStatus, u32 oldPinMode)
                                         lumaTranslGet(LLID_BOOTCFG_OPT_BOOTCHAINLDR_NAME),
                                         lumaTranslGet(LLID_BOOTCFG_OPT_SAVEEXIT_NAME)
                                       };
-const char *optionsDescription[]  = {   lumaTranslGet(LLID_BOOTCFG_OPT_EMUNAUTOBOOT_ABOUT),
+const char *optionsDescription[]  = {   lumaTranslGet(LLID_BOOTCFG_OPT_DEFEMUNAND_ABOUT),
                                         lumaTranslGet(LLID_BOOTCFG_OPT_BRIGHT_ABOUT),
                                         lumaTranslGet(LLID_BOOTCFG_OPT_SPLASH_ABOUT),
                                         lumaTranslGet(LLID_BOOTCFG_OPT_PINLOCK_ABOUT),
@@ -922,7 +922,7 @@ const char *optionsDescription[]  = {   lumaTranslGet(LLID_BOOTCFG_OPT_EMUNAUTOB
 
                                         lumaTranslGet(LLID_BOOTCFG_OPT_LANGUAGE_ABOUT),
 
-                                        lumaTranslGet(LLID_BOOTCFG_OPT_DEFEMUNAND_ABOUT),
+                                        lumaTranslGet(LLID_BOOTCFG_OPT_EMUNAUTOBOOT_ABOUT),
                                         lumaTranslGet(LLID_BOOTCFG_OPT_EXTFIRMSMOD_ABOUT),
                                         lumaTranslGet(LLID_BOOTCFG_OPT_PATCHING_ABOUT),
                                         lumaTranslGet(LLID_BOOTCFG_OPT_THREADREDIRECT_ABOUT),
