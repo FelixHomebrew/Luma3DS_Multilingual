@@ -43,6 +43,8 @@
 
 #define LANGS_DIR "langs"
 
+#define IS_DOSLTR(CHAR) ((CHAR) >= 'A' && (CHAR) <= 'Z')
+
 #include "draw.h"
 #include "screen.h"
 #include "utils.h"
@@ -177,7 +179,7 @@ static const char* llidTable[] = {
     "ERRFATAL_INFO_DUMPRESNO",
     "ERRFATAL_INFO_GOODBYE",
 };
-//^([A-Z9_]+)=.*$
+
 // Built-in language (english by default)
 const Iso6391 lumaTranslBuiltinI = "en";
 static char* lumaTranslBuiltinV[] = {
@@ -381,15 +383,6 @@ static char* lumaTranslBuiltinV[] = {
 // Current strings
 static char** lumaTranslCurrent = NULL;
 
-/*static int iniHandler(LumaLocaleUser* user, const char* section, const char* name, const char* value, int lineno) {
-    for (u8 i = 0; i < sizeof(llidTable)/4; i++) {
-        if (strcmp(name, llidTable[i]) == 0) {
-            strcpy(user->translated, value);
-        }
-    }
-    return 0;
-}*/
-
 static void strrep(char* out, const char* src, const char* sub, const char* by) {
     const u16 subLen = strlen(sub), byLen = strlen(by);
 
@@ -410,11 +403,13 @@ static void strrep(char* out, const char* src, const char* sub, const char* by) 
 }
 
 bool lumaTranslHas(const Iso6391 lang) {
-    u8 cnt = lumaTranslCount();
-    Iso6391* lst = malloc(sizeof(Iso6391)*cnt);
-    lumaTranslList(lst, cnt);
+    u8 cnt;
+    lumaTranslList(&cnt, NULL);
+    Iso6391* lst = calloc(cnt, sizeof(Iso6391));
+    lumaTranslList(NULL, lst);
+
     for (u8 i = 0; i < cnt; i++) {
-        if (strcmp(lst[i], lang) == 0) {
+        if (!strcmp(lst[i], lang)) {
             free(lst);
             return true;
         }
@@ -455,6 +450,23 @@ static int iniHandler(void* user, const char* section, const char* name, const c
     return 1;
 }
 
+static void lumaTranslWarn(const char* reason) {
+    initScreens();
+
+    drawString(true, SPACING_X, SPACING_Y, COLOR_YELLOW, "Current language module couldn't be loaded");
+    drawFormattedString(true, SPACING_X, SPACING_Y*3, COLOR_WHITE, "%s,", reason);
+    drawString(true, SPACING_X, SPACING_Y*4, COLOR_WHITE, "falling back to english for now.");
+    drawString(true, SPACING_X, SPACING_Y*6, COLOR_WHITE, "Press any key to continue.");
+
+    wait(200ULL);
+    waitInput(false);
+    clearScreens(false);
+}
+
+void lumaTranslLoadFromConfig() {
+    lumaTranslLoad(configData.language);
+}
+
 void lumaTranslLoad(const Iso6391 lang) {
     if (strcmp(lang, lumaTranslBuiltinI) == 0) {
         if (lumaTranslCurrent && lumaTranslCurrent != lumaTranslBuiltinV) free(lumaTranslCurrent);
@@ -465,8 +477,6 @@ void lumaTranslLoad(const Iso6391 lang) {
             lumaTranslCurrent[i] = malloc(strlen(lumaTranslBuiltinV[i]));
             strcpy(lumaTranslCurrent[i], lumaTranslBuiltinV[i]);
         }*/
-    } else if (!lumaTranslHas(lang)) {
-        lumaTranslLoad(lumaTranslBuiltinI);
     } else {
         if (lumaTranslCurrent == lumaTranslBuiltinV) lumaTranslCurrent = NULL;
         char fpath[17];
@@ -474,31 +484,51 @@ void lumaTranslLoad(const Iso6391 lang) {
         FSIZE_t fsize;
         {
             FILINFO finfo;
-            f_stat(fpath, &finfo);
-            fsize = finfo.fsize;
+            FRESULT res;
+            if ((res = f_stat(fpath, &finfo)) != FR_OK) {
+                {
+                    char reason[39];
+                    switch (res) {
+                        case FR_NO_FILE:
+                            sprintf(reason, "File \"%s.ini\" does not exist anymore", lang);
+                            break;
+                        case FR_NO_PATH:
+                            strcpy(reason, "'langs' or parent directory is missing");
+                            break;
+                        case FR_DISK_ERR:
+                            strcpy(reason, "Disk error");
+                            break;
+                        default:
+                            sprintf(reason, "Other error (code %08X)", res);
+                    }
+                    lumaTranslWarn(reason);
+                }
+                lumaTranslLoad(lumaTranslBuiltinI);
+                return;
+            }
+            if (!(fsize = finfo.fsize)) {
+                char reason[21];
+                sprintf(reason, "File \"%s.ini\" is empty", lang);
+                lumaTranslWarn(reason);
+
+                lumaTranslLoad(lumaTranslBuiltinI);
+                return;
+            }
         }
         char* ini = calloc(fsize, sizeof(char));
         if (!ini) {
+            lumaTranslWarn("Memory allocation failure");
             //error("Unable to allocate %lu bytes for %s strings.", fsize, lang);
             lumaTranslLoad(lumaTranslBuiltinI);
             return;
         }
         u32 frsize = fileRead(ini, fpath, fsize);
         if (frsize != fsize || !ini) {
-            debugShow(
-                "Could not read language '%s': %lu != %lu\n",
-                lang, frsize, fsize
-            )
             free(ini);
+            lumaTranslWarn("Could not read language file");
             lumaTranslLoad(lumaTranslBuiltinI);
             return;
         }
-        /*for (u16 i = 0x10; i < 0xFF; i += 2) {
-            debugShow(
-            "%02hhX='%c'\n%02hhX='%c'",
-                (u8)i, (char)i, (u8)i+1, (char)i+1
-            )
-        }*/
 
         if (lumaTranslCurrent) {
             for (u8 i = 0; i < STRCOUNT; i++) {
@@ -508,11 +538,6 @@ void lumaTranslLoad(const Iso6391 lang) {
         }
         lumaTranslCurrent = (char**)calloc(STRCOUNT, sizeof(char*));
 
-        for (u8 i = 0; i < STRCOUNT; i++) {
-            //if (lumaTranslCurrent[i]) free(lumaTranslCurrent[i]);
-            lumaTranslCurrent[i] = malloc(10);
-            strcpy(lumaTranslCurrent[i], "<UNKNOWN>");
-        }
 
         ini_parse_string(ini, iniHandler, lumaTranslCurrent);
         free(ini);
@@ -521,85 +546,80 @@ void lumaTranslLoad(const Iso6391 lang) {
 }
 
 const char* lumaTranslGet(const LumaLocaleId l2id) {
-    if (!lumaTranslCurrent) return lumaTranslBuiltinV[l2id];
-    if (!lumaTranslCurrent[l2id]) return "<NULL>";
+    if (!lumaTranslCurrent || !lumaTranslCurrent[l2id] || !strlen(lumaTranslCurrent[l2id]))
+        return l2id == LLID_PRETTY ? configData.language : lumaTranslBuiltinV[l2id];
+    
     return lumaTranslCurrent[l2id];
-
-    /*u8 maxInd = 0;
-    for (const char* frmt = format; *frmt != '\0'; frmt++) {
-        if (*frmt == '$' && (*frmt)+1 >= '0' && (*frmt)+1 <= '9') {
-            u8 ind = (*frmt++)+1 - '0';
-            if (ind > maxInd) maxInd = ind;
-        }
-    }
-
-    char** params = malloc(4 * maxInd+1);
-    for (u8 i = 0; i < maxInd; i++) {
-        params[i] = va_arg(args, char*);
-    }
-    va_end(args);
-
-    char res[0x180];
-    char* resCur = res;
-
-    for (const char* frmt = format; *frmt != '\0'; frmt++) {
-        if (*frmt == '$' && (*frmt)+1 >= '0' && (*frmt)+1 <= '9') {
-            u8 ind = (*frmt)+1 - '0';
-            u8 paramLen = strlen(params[ind]);
-
-        }
-        *resCur++ = *frmt;
-    }
-
-    return res;*/
 }
 
-u8 lumaTranslCount() {
-    DIR dir;
-
-    if (f_opendir(&dir, LANGS_DIR) != FR_OK) return 1;
-    u8 count = 1;
-
-    FILINFO info;
-    while (f_readdir(&dir, &info) == FR_OK && info.fname[0] != 0) {
-        if (info.fname[0] == '.') continue;
-        u8 fnl = strlen(info.fname);
-        if (fnl != 6) continue;
-        fnl -= 4;
-        if (memcmp(info.fname + fnl, ".ini", 4) != 0) continue;
-        count++;
+static void lumaTranslListAddLang(u8* incr, Iso6391* out, const char* lang) {
+    if (out) {
+        // Ensure null terminator
+        memcpy(out[*incr], lang, sizeof(Iso6391)-1);
+        out[*incr][2] = '\0';
     }
-
-    f_closedir(&dir);
-    return count;
+    (*incr)++;
 }
 
-void lumaTranslList(Iso6391* out, u8 max) {
-    DIR dir;
-    if (f_opendir(&dir, LANGS_DIR) != FR_OK) {
+static int lumaTranslListSortLang(const void* a, const void* b) {
+    const Iso6391 *al = (const Iso6391*)a,
+                  *bl = (const Iso6391*)b;
+
+    for (u8 i = 0; i < sizeof(Iso6391)-1; i++) {
+        if ((*al)[i] < (*bl)[i]) {
+            return -1;
+        } else if ((*al)[i] > (*bl)[i]) {
+            return 1;
+        } else {
+            if (i >= sizeof(Iso6391)-1) break; else continue;
+        }
+    }
+    return 0;
+}
+
+void lumaTranslList(u8* num, Iso6391* out) {
+    if (!num && !out) return;
+
+    u8 incr = 0;
+    lumaTranslListAddLang(&incr, out, lumaTranslBuiltinI);
+
+    {
+        DIR dir;
+        if (f_opendir(&dir, LANGS_DIR) != FR_OK) {
+            f_closedir(&dir);
+            goto end;
+        }
+
+        FILINFO info;
+        while (f_readdir(&dir, &info) == FR_OK && info.fname[0]) {
+            {   // Skip invalid entries
+                u8 altNameLen = strlen(info.altname);
+                if (
+                    info.fattrib & AM_DIR
+                    || altNameLen != 6
+                    || memcmp(info.altname+altNameLen-4, ".INI", 4)
+                    || !IS_DOSLTR(info.altname[0]) || !IS_DOSLTR(info.altname[1])
+                ) {
+                    continue;
+                }
+            }
+            {
+                if (out) {
+                    Iso6391 lwr = {0};
+                    memcpy(lwr, info.altname, sizeof(Iso6391)-1);
+                    lumaTranslListAddLang(&incr, out, strlwr(lwr));
+                } else {
+                    // We'll avoid breaking our butts off converting to lowercase if there's no output
+                    lumaTranslListAddLang(&incr, out, NULL);
+                }
+            }
+        }
         f_closedir(&dir);
-        strcpy(out[0], lumaTranslBuiltinI);
-        return;
     }
 
-    FILINFO info;
-    bool putB = false;
-    for (u8 i = 0; i < max; i++) {
-        if (f_readdir(&dir, &info) != FR_OK || info.fname[0] == 0) {
-            if (!putB) strncpy(out[i], lumaTranslBuiltinI, sizeof(Iso6391));
-            break;
-        }
-        if (info.fname[0] > lumaTranslBuiltinI[0] && !putB) {
-            strncpy(out[i++], lumaTranslBuiltinI, sizeof(Iso6391));
-            putB = true;
-            if (i >= max) break;
-        }
-        if (info.fname[0] == '.') continue;
-        u8 fnl = strlen(info.fname);
-        if (fnl != 6) continue;
-        fnl -= 4;
-        if (memcmp(info.fname + fnl, ".ini", 4) != 0) continue;
-        strncpy(out[i], info.fname, sizeof(Iso6391)-1);
-        out[i][2] = 0;
-    }
+    end:
+    if (num) *num = incr;
+    if (out) qsort(out, incr, sizeof(Iso6391), lumaTranslListSortLang);
+
+    return;
 }

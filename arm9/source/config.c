@@ -828,11 +828,6 @@ bool readConfig(void)
     }
     else
     {
-        if (!lumaTranslHas(configData.language)) {
-            lumaTranslLoad(lumaTranslBuiltinI);
-        } else {
-            lumaTranslLoad(configData.language);
-        }
         ret = true;
     }
 
@@ -874,11 +869,13 @@ static const char* getLanguage() {
 }
 
 static void setLanguage() {
-    u8 cnt = lumaTranslCount();
-    Iso6391* lst = malloc(sizeof(Iso6391)*cnt);
-    lumaTranslList(lst, cnt);
+    u8 cnt;
+    lumaTranslList(&cnt, NULL);
+    Iso6391* lst = calloc(cnt, sizeof(Iso6391));
+    lumaTranslList(NULL, lst);
+
     for (u8 i = 0; i < cnt; i++) {
-        if (strcmp(lst[i], configData.language) == 0) {
+        if (!strcmp(lst[i], configData.language)) {
             lumaTranslLoad(lst[i >= cnt-1 ? 0 : i+1]);
             break;
         }
@@ -889,6 +886,8 @@ static void setLanguage() {
 void configMenu(bool oldPinStatus, u32 oldPinMode)
 {
     bool langSelect = false;
+
+    lumaTranslLoadFromConfig();
 
     resetUi:
 

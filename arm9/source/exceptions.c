@@ -52,16 +52,6 @@ void installArm9Handlers(void)
     }
 }
 
-static char* strrpad(const char*  src, u8 cnt) {
-    static char buf[0xFF];
-    const u8 srcLen = strlen(src);
-    memset(buf, 0, sizeof(buf));
-    memset(buf, ' ', cnt);
-    memcpy(buf, src, srcLen);
-    buf[cnt] = '\0';
-    return buf;
-}
-
 void detectAndProcessExceptionDumps(void)
 {
     volatile ExceptionDumpHeader *dumpHeader = (volatile ExceptionDumpHeader *)0x25000000;
@@ -75,7 +65,10 @@ void detectAndProcessExceptionDumps(void)
     // Reload config to could retrieve language (if avaiable)
     // Without this, messages below will always display with default lang
     readConfig();
-    lumaTranslLoad(configData.language);
+
+    // Doing this rather than calling lumaTranslLoadFromConfig
+    // to avoid interactive warning screen in case of failure.
+    lumaTranslLoad(lumaTranslHas(configData.language) ? configData.language : lumaTranslBuiltinI);
 
     const char *handledExceptionNames[] = {
         "FIQ",
@@ -113,35 +106,35 @@ void detectAndProcessExceptionDumps(void)
 
     drawString(true, 10, 10, COLOR_RED, lumaTranslGet(LLID_ERRFATAL_TITLE));
     u32 posY;
-    if(dumpHeader->processor == 11) posY = drawFormattedString(true, 10, 30, COLOR_WHITE, "%s Arm11 (%s %u)", strrpad(lumaTranslGet(LLID_ERRFATAL_FIELD_PROCESSOR), fieldLen), lumaTranslGet(LLID_ERRFATAL_GWORD_CORE), dumpHeader->core);
-    else posY = drawString(true, 10, 30, COLOR_WHITE, "%s Arm9");
+    if(dumpHeader->processor == 11) posY = drawFormattedString(true, 10, 30, COLOR_WHITE, "%-*s Arm11 (%s %u)", fieldLen, lumaTranslGet(LLID_ERRFATAL_FIELD_PROCESSOR), lumaTranslGet(LLID_ERRFATAL_GWORD_CORE), dumpHeader->core);
+    else posY = drawFormattedString(true, 10, 30, COLOR_WHITE, "%-*s Arm9", fieldLen, lumaTranslGet(LLID_ERRFATAL_FIELD_PROCESSOR));
 
-    const char* exceptionTypeStr = strrpad(lumaTranslGet(LLID_ERRFATAL_FIELD_EXCTYPE), fieldLen);
+    const char* exceptionTypeStr = lumaTranslGet(LLID_ERRFATAL_FIELD_EXCTYPE);
     if(dumpHeader->type == 2)
     {
         if((regs[16] & 0x20) == 0 && dumpHeader->codeDumpSize >= 4)
         {
             u32 instr = *(vu32 *)(stackDump - 4);
             if(instr == 0xE12FFF7E)
-                posY = drawFormattedString(true, 10, posY + SPACING_Y, COLOR_WHITE, "%s %s (%s)", exceptionTypeStr, handledExceptionNames[dumpHeader->type], specialExceptions[0]);
+                posY = drawFormattedString(true, 10, posY + SPACING_Y, COLOR_WHITE, "%-*s %s (%s)", fieldLen, exceptionTypeStr, handledExceptionNames[dumpHeader->type], specialExceptions[0]);
             else if(instr == 0xEF00003C)
-                posY = drawFormattedString(true, 10, posY + SPACING_Y, COLOR_WHITE, "%s %s (%s)", exceptionTypeStr, handledExceptionNames[dumpHeader->type], specialExceptions[1]);
+                posY = drawFormattedString(true, 10, posY + SPACING_Y, COLOR_WHITE, "%-*s %s (%s)", fieldLen, exceptionTypeStr, handledExceptionNames[dumpHeader->type], specialExceptions[1]);
             else
-                posY = drawFormattedString(true, 10, posY + SPACING_Y, COLOR_WHITE, "%s %s", exceptionTypeStr, handledExceptionNames[dumpHeader->type]);
+                posY = drawFormattedString(true, 10, posY + SPACING_Y, COLOR_WHITE, "%-*s %s", fieldLen, exceptionTypeStr, handledExceptionNames[dumpHeader->type]);
         }
         else if((regs[16] & 0x20) != 0 && dumpHeader->codeDumpSize >= 2)
         {
             u16 instr = *(vu16 *)(stackDump - 2);
             if(instr == 0xDF3C)
-                posY = drawFormattedString(true, 10, posY + SPACING_Y, COLOR_WHITE, "%s %s (%s)", exceptionTypeStr, handledExceptionNames[dumpHeader->type], specialExceptions[0]);
+                posY = drawFormattedString(true, 10, posY + SPACING_Y, COLOR_WHITE, "%-*s %s (%s)", fieldLen, exceptionTypeStr, handledExceptionNames[dumpHeader->type], specialExceptions[0]);
             else
-                posY = drawFormattedString(true, 10, posY + SPACING_Y, COLOR_WHITE, "%s %s", exceptionTypeStr, handledExceptionNames[dumpHeader->type]);
+                posY = drawFormattedString(true, 10, posY + SPACING_Y, COLOR_WHITE, "%-*s %s", fieldLen, exceptionTypeStr, handledExceptionNames[dumpHeader->type]);
         }
         else
-            posY = drawFormattedString(true, 10, posY + SPACING_Y, COLOR_WHITE, "%s %s", exceptionTypeStr, handledExceptionNames[dumpHeader->type]);
+            posY = drawFormattedString(true, 10, posY + SPACING_Y, COLOR_WHITE, "%-*s %s", fieldLen, exceptionTypeStr, handledExceptionNames[dumpHeader->type]);
     }
     else
-        posY = drawFormattedString(true, 10, posY + SPACING_Y, COLOR_WHITE, "%s %s", exceptionTypeStr, handledExceptionNames[dumpHeader->type]);
+        posY = drawFormattedString(true, 10, posY + SPACING_Y, COLOR_WHITE, "%-*s %s", fieldLen, exceptionTypeStr, handledExceptionNames[dumpHeader->type]);
 
     if(dumpHeader->processor == 11 && dumpHeader->type >= 2)
     {
@@ -150,7 +143,7 @@ void detectAndProcessExceptionDumps(void)
         for(u32 i = 0; i < 15; i++)
             if(xfsr == faultStatusValues[i])
             {
-                posY = drawFormattedString(true, 10, posY + SPACING_Y, COLOR_WHITE, "%s %s", strrpad(lumaTranslGet(LLID_ERRFATAL_FIELD_FAULTSTATUS), fieldLen), faultStatusNames[i]);
+                posY = drawFormattedString(true, 10, posY + SPACING_Y, COLOR_WHITE, "%-*s %s", fieldLen, lumaTranslGet(LLID_ERRFATAL_FIELD_FAULTSTATUS), faultStatusNames[i]);
                 break;
             }
     }
@@ -160,7 +153,7 @@ void detectAndProcessExceptionDumps(void)
         u32 size = dumpHeader->additionalDataSize;
         if(dumpHeader->processor == 11)
             posY = drawFormattedString(true, 10, posY + SPACING_Y, COLOR_WHITE,
-                                    "%s %.8s (%016llX)", strrpad(lumaTranslGet(LLID_ERRFATAL_FIELD_CURPROCESS), fieldLen), (const char *)additionalData, *(vu64 *)(additionalData + 8));
+                                    "%-*s %.8s (%016llX)", fieldLen, lumaTranslGet(LLID_ERRFATAL_FIELD_CURPROCESS), (const char *)additionalData, *(vu64 *)(additionalData + 8));
         else
             posY = drawFormattedString(true, 10, posY + SPACING_Y, COLOR_WHITE,
                                     lumaTranslGet(LLID_ERRFATAL_INFO_ARM9MEMDUMP), (uintptr_t)additionalData - (uintptr_t)dumpHeader, size);

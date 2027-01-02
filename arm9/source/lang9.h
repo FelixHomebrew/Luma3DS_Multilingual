@@ -168,22 +168,22 @@ extern const Iso6391 lumaTranslBuiltinI;
 
 void lumaTranslLoad(const Iso6391 lang);
 
+void lumaTranslLoadFromConfig();
+
 /**
  * @return Translated string
  */
 const char* lumaTranslGet(const LumaLocaleId l2id);
 
 /**
- * @return Avaiable languages count
- */
-u8 lumaTranslCount();
-
-/**
  * Lists avaiable languages alphabetically by their ISO639-1 code
- * @param out Address where output language codes to
- * @param max Max number of language codes to list
+ *
+ * @param num (Optional) Address where output languages number to
+ * @param out (Optional) Address where output language codes to
+ *
+ * If a null pointer is provided to both parameters, function will returns immediately.
  */
-void lumaTranslList(Iso6391* out, u8 max);
+void lumaTranslList(u8* num, Iso6391* out);
 
 /**
  * @return `lang.ini` exists

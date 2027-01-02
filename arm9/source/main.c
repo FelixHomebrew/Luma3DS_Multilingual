@@ -351,6 +351,8 @@ void main(int argc, char **argv, u32 magicWord)
 
 boot:
 
+    lumaTranslLoadFromConfig();
+
     //If we need to boot EmuNAND, make sure it exists
     if(nandType != FIRMWARE_SYSNAND)
     {
