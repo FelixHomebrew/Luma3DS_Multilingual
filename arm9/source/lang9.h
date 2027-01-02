@@ -166,9 +166,17 @@ typedef enum {
 
 extern const Iso6391 lumaTranslBuiltinI;
 
-void lumaTranslLoad(const Iso6391 lang);
+/**
+ * @param lres (Optional) Result output (`true`: Success, `false` = Failure) - if its value is passed as `true`, interactive warning screen is enabled.
+ * @param lang Language code to load
+ */
+void lumaTranslLoad(bool* lres, const Iso6391 lang);
 
-void lumaTranslLoadFromConfig();
+/**
+ * Load set language (frm `configData.language`), fallback to english if fails
+ * @param interactive Enable interactive warning screen if failure
+ */
+void lumaTranslLoadFromConfig(bool interactive);
 
 /**
  * @return Translated string
@@ -183,7 +191,7 @@ const char* lumaTranslGet(const LumaLocaleId l2id);
  *
  * If a null pointer is provided to both parameters, function will returns immediately.
  */
-void lumaTranslList(u8* num, Iso6391* out);
+void lumaTranslList(u16* num, Iso6391* out);
 
 /**
  * @return `lang.ini` exists

@@ -823,7 +823,7 @@ bool readConfig(void)
         }
         configData.bottomScreenFilter = configData.topScreenFilter;
         configData.autobootTwlTitleId = AUTOBOOT_DEFAULT_TWL_TID;
-        lumaTranslLoad(lumaTranslBuiltinI);
+        lumaTranslLoad(NULL, lumaTranslBuiltinI);
         ret = false;
     }
     else
@@ -869,15 +869,21 @@ static const char* getLanguage() {
 }
 
 static void setLanguage() {
-    u8 cnt;
+    u16 cnt;
     lumaTranslList(&cnt, NULL);
     Iso6391* lst = calloc(cnt, sizeof(Iso6391));
+    if (!lst) {
+        error("Unable to enumerate %hu languages:\nMemory allocation failure.", cnt);
+        __builtin_unreachable();
+    }
     lumaTranslList(NULL, lst);
 
-    for (u8 i = 0; i < cnt; i++) {
+    for (u16 i = 0; i < cnt; i++) {
         if (!strcmp(lst[i], configData.language)) {
-            lumaTranslLoad(lst[i >= cnt-1 ? 0 : i+1]);
-            break;
+            bool lres = false;
+            lumaTranslLoad(&lres, lst[(i+1) % cnt]);
+            if (lres) break;
+            else memcpy(configData.language, lst[(i+1) % cnt], sizeof(Iso6391));
         }
     }
     free(lst);
@@ -887,7 +893,7 @@ void configMenu(bool oldPinStatus, u32 oldPinMode)
 {
     bool langSelect = false;
 
-    lumaTranslLoadFromConfig();
+    lumaTranslLoadFromConfig(true);
 
     resetUi:
 

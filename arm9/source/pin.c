@@ -152,7 +152,7 @@ bool verifyPin(u32 pinMode)
 
     swapFramebuffers(true);
 
-    lumaTranslLoadFromConfig();
+    lumaTranslLoadFromConfig(true);
 
     drawString(true, 10, 10, COLOR_TITLE, lumaTranslGet(LLID_BOOTPIN_VERIFY_HINT));
     drawString(true, 10, 10 + SPACING_Y, COLOR_TITLE, lumaTranslGet(LLID_BOOTPIN_VERIFY_CLEAR));

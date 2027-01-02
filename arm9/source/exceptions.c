@@ -68,7 +68,7 @@ void detectAndProcessExceptionDumps(void)
 
     // Doing this rather than calling lumaTranslLoadFromConfig
     // to avoid interactive warning screen in case of failure.
-    lumaTranslLoad(lumaTranslHas(configData.language) ? configData.language : lumaTranslBuiltinI);
+    lumaTranslLoadFromConfig(false);
 
     const char *handledExceptionNames[] = {
         "FIQ",

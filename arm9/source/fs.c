@@ -309,7 +309,7 @@ bool payloadMenu(char *path, bool *hasDisplayedMenu)
     if(payloadNum != 1)
     {
         initScreens();
-        lumaTranslLoadFromConfig();
+        lumaTranslLoadFromConfig(true);
         *hasDisplayedMenu = true;
 
         
